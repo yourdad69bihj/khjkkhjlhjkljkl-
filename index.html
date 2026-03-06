@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="manifest" href="manifest.json">
+    <title>JORDAN LOCATOR</title>
+    <style>
+        :root { --blue: #007BFF; --black: #0A0A0A; --card: #1A1A1A; --white: #FFFFFF; }
+        body { background: var(--black); color: var(--white); font-family: 'Segoe UI', sans-serif; margin: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100vh; text-align: center; }
+        
+        .header { margin-bottom: 30px; }
+        .header h1 { color: var(--blue); font-size: 24px; letter-spacing: 2px; margin: 0; }
+        
+        .display-box { width: 85%; max-width: 350px; background: var(--card); padding: 25px; border-radius: 20px; border: 1px solid #333; box-shadow: 0 10px 30px rgba(0,0,0,0.5); margin-bottom: 20px; }
+        
+        .label { font-size: 10px; color: #666; text-transform: uppercase; margin-bottom: 5px; }
+        .info { font-size: 18px; font-weight: bold; margin-bottom: 20px; color: var(--white); min-height: 24px; }
+        .zip { font-size: 32px; color: var(--blue); text-shadow: 0 0 10px rgba(0, 123, 255, 0.3); }
+
+        .btn { background: var(--blue); color: white; border: none; padding: 15px 40px; border-radius: 50px; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 4px 15px rgba(0, 123, 255, 0.4); }
+        .btn:active { transform: scale(0.95); }
+        
+        #status { font-size: 12px; color: #444; margin-top: 20px; }
+    </style>
+</head>
+<body>
+
+    <div class="header">
+        <h1>SYSTEM LOCATOR</h1>
+    </div>
+
+    <div class="display-box">
+        <div class="label">Current Zipcode</div>
+        <div class="info zip" id="zip">-----</div>
+
+        <div style="border-top: 1px solid #333; margin: 15px 0;"></div>
+
+        <div class="label">Full Address</div>
+        <div class="info" id="address">Locating...</div>
+    </div>
+
+    <button class="btn" onclick="getLocation()">REFRESH LOCATION</button>
+    <div id="status">Ready for scan</div>
+
+    <script>
+        async function getLocation() {
+            const status = document.getElementById('status');
+            const zipBox = document.getElementById('zip');
+            const addrBox = document.getElementById('address');
+
+            status.innerText = "Accessing GPS...";
+
+            if (navigator.geolocation) {
+                navigator.geolocation.getCurrentPosition(async (position) => {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+
+                    status.innerText = "Fetching Address...";
+
+                    try {
+                        // Using OpenStreetMap Reverse Geocoding (Free)
+                        const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`);
+                        const data = await response.json();
+
+                        const address = data.display_name;
+                        const postcode = data.address.postcode || "N/A";
+
+                        zipBox.innerText = postcode;
+                        addrBox.innerText = address;
+                        status.innerText = "Location Updated Successfully";
+                        
+                    } catch (error) {
+                        status.innerText = "Error: Service Unavailable";
+                    }
+                }, (err) => {
+                    status.innerText = "Error: Permission Denied";
+                    alert("Please allow location access to use this app!");
+                });
+            } else {
+                status.innerText = "Error: GPS not supported";
+            }
+        }
+
+        // Auto-run on start
+        window.onload = getLocation;
+    </script>
+</body>
+</html>
